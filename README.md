@@ -8,3 +8,5 @@ A SAUL ISMAEL y me gusta la reinota hmmm rico
 soy el diego rayas y le tengo envidia
 
 nuevo sabor reinota
+
+Soy Diego Samuel Armenta ALmaguer y odio los yupis con toda mi alma, los detesto y no quiero que charlie kirk me traiga nada en el kirkversario

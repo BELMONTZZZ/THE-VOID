@@ -3,4 +3,6 @@ proyecto tienda virtual lol osea no manches va a quedar bien pipirisnais
 
 pero un tal saul nomas no quiere que nos organicemos con las categorias
 
-soy SAUL ISMAEL y me gusta la reinota hmmm rico
+A SAUL ISMAEL y me gusta la reinota hmmm rico
+
+soy el diego rayas y le tengo envidia

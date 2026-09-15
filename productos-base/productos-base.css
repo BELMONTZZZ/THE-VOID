@@ -175,7 +175,8 @@ aside{
 }
 .pie-pagina {
   background-color: #0b3018;
+  font-size: 70%;
   color: #a3ff70;
   text-align: center;
-  padding: 20px;
+  padding: 10px;
 }

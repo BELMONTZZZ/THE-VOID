@@ -32,6 +32,8 @@ html, body {
 }
 
 .etiqueta-discrecion {
+  width: 20%;
+  height: 40px;
   border: 2px solid #ff0055;
   color: #ff0055;
   font-family: 'VT323', monospace;
@@ -55,12 +57,12 @@ html, body {
   background: #000000;
   border: 1px solid #00ff66;
   padding: 24px;
-  max-width: 850px;
+  max-width: 1400px;
   width: 100%;
   display: flex;     
   flex-direction: row;
   gap: 30px;          
-  box-shadow: 0 0 15px rgba(0, 255, 102, 0.15);
+  box-shadow: 0 0 15px rgb(255, 2, 2);
 }
 
 .caja-imagen {
@@ -91,29 +93,44 @@ html, body {
 }
 
 .info-cabecera h3 {
-  font-size: 24px;
+  font-size: 30px;
   color: #ffffff;
   text-align: left;
   letter-spacing: 1px;
-}
-
-.precio {
-  color: #00ff66;
-  font-size: 32px;
-  font-weight: bold;
-  margin-top: 10px;
-  text-shadow: 0px 0px 8px #00ff66;
 }
 
 .descripcion {
   font-size: 15px;
   color: #79ab84;
   line-height: 22px;
-  border-top: 1px solid #003311;
-  border-bottom: 1px solid #003311;
   padding: 12px 0;
 }
 
+aside{
+  width: 100%;
+  height: 390px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+}
+.precio {
+  color: #00ff66;
+  font-size: 32px;
+  font-weight: bold;
+  margin-top: 10px;
+  text-shadow: 0px 0px 8px #00ff66;
+  
+}
+.envio 
+{
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 1px;
+  text-shadow: 0px 0px 8px #00ff66;
+  
+}
 .boton-comprar {
   background-color: #b7ff3c;
   color: #020b05;
@@ -134,4 +151,31 @@ html, body {
   background-color: #ffffff;
   color: #000000;
   box-shadow: 0px 0px 10px #ffffff;
+}
+.boton-carrito {
+  background-color: #f3f05a;
+  color: #020b05;
+  border: none;
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 16px;
+  letter-spacing: 1px;
+  padding: 14px;
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  margin-top: 10px;  
+  transition: all 0.2s ease;
+}
+
+.boton-carrito:hover {
+  background-color: #ffffff;
+  color: #000000;
+  box-shadow: 0px 0px 10px #ffffff;
+}
+.pie-pagina {
+  background-color: #0b3018;
+  color: #a3ff70;
+  text-align: center;
+  padding: 20px;
 }

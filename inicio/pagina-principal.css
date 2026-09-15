@@ -199,3 +199,10 @@ html, body {
   background-color: #ffffff;
   color: #000000;
 }
+.pie-pagina {
+  background-color: #0b3018;
+  font-size: 10px;
+  color: #a3ff70;
+  text-align: center;
+  padding: 10px;
+}

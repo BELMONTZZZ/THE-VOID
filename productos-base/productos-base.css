@@ -32,8 +32,8 @@ html, body {
 }
 
 .etiqueta-discrecion {
-  width: 20%;
   height: 40px;
+  Width: 260px;
   border: 2px solid #ff0055;
   color: #ff0055;
   font-family: 'VT323', monospace;

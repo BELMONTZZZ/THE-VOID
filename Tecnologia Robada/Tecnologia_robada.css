@@ -79,6 +79,9 @@ html, body {
 .boton-categoria {
   background-color: #b7ff3c;
   color: #020b05;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   border: 2px solid #000000;
   border-radius: 14px;
   padding: 10px 4px;

@@ -77,6 +77,11 @@ html, body {
 }
 
 .boton-categoria {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none; 
   background-color: #b7ff3c;
   color: #020b05;
   border: 2px solid #000000;

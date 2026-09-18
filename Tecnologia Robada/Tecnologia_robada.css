@@ -69,14 +69,14 @@ html, body {
 }
 
 
-.barra-categorias, .nav  {
+.barra-categorias {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
   margin-top: 16px;
 }
 
-.boton-categoria, .nav {
+.boton-categoria {
   background-color: #b7ff3c;
   color: #020b05;
   border: 2px solid #000000;

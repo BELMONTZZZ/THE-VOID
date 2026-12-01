@@ -11,7 +11,8 @@ html, body {
   font-family: 'Share Tech Mono', monospace;
   color: #a3ff70;
   overflow-x: hidden;
-  display: flex;
+  overflow-y: auto;
+  display: flex;     
   flex-direction: column;
 }
 

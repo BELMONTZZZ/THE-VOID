@@ -12,11 +12,13 @@ html, body {
   color: #a3ff70;
   overflow-x: hidden;
   overflow-y: auto;
+  display: flex;     
+  flex-direction: column;
 }
 
 .pantalla-principal {
   width: 100%;
-  min-height: 100%;
+  flex: 1;
   display: flex;
   background-color: #020b05;
 }

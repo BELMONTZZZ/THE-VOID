@@ -4,19 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>THE VOID</title>
-  <link rel="stylesheet" href="pagina-principal.css">
+  <link rel="stylesheet" href="../style.css">
 </head>
 <body>
 
-  <main class="pantalla-principal">
+  <header class="encabezado">
+    <article class="title">
+      <a>
+        <img class="logo" src="../assets/images/logo/THEVOID.png" alt="THE VOID.com">
+      </a>
+    </article>
+    <article class="discrecion">
+      <aside class="etiqueta-discrecion">se recomienda discrecion</aside>
+    </article>
+  </header>
+
+  <main>
     <section class="contenido-tienda">
-      <header class="encabezado">
-        <h1>THE VOID.com</h1>
-        <aside class="etiqueta-discrecion">se recomienda discrecion</aside>
-      </header>
 
       <nav class="descripcion">
-        <p>Tienda digital de anomalías, criptozoología, reliquias prohibidas y mas.<br>ofertas los viernes!!!</p>
+        <p>ofertas los viernes!!!</p>
       </nav>
 
       <nav class="barra-categorias">
@@ -31,9 +38,45 @@
         <span class="alerta-stock">¡STOCK LIMITADO!</span>
       </header>
     </section>
+
+    <section class="rejilla-productos">
+      <article class="tarjeta-producto">
+        <article class="caja-img-nombre">
+          <img src="../assets/images/productos/Pistola_portales.png" alt="Pistola Portales">
+          <h3>Pistola Portales</h3>
+        </article>
+        <p class="descripcion">Un objeto que desafía las leyes de la física y la realidad.</p>
+        <p class="precio">$999.99</p>
+        <article class="botones-producto">
+          <button class="boton-comprar">Comprar</button>
+          <a class="boton-vault" href="../vault/vault.html">Agregar a la boveda</a>
+        </article>
+      </article>
+
+      <article class="tarjeta-producto">
+        <a class="caja-img-nombre">
+          <img src="../assets/images/productos/Corona_Magica.png" alt="Corona Magica">
+          <h3>Corona Magica</h3>
+        </a>
+        <p class="descripcion">Una reliquia antigua con un pasado misterioso y poderoso.</p>
+        <p class="precio">$499.99</p>
+        <button class="boton-comprar">Comprar</button>
+      </article>
+
+      <article class="tarjeta-producto">
+        <a class="caja-img-nombre">
+          <img src="../assets/images/productos/Reactor.png" alt="Reactor">
+          <h3>Reactor</h3>
+        </a>
+        <p class="descripcion">Tecnología avanzada obtenida de manera clandestina.</p>
+        <p class="precio">$799.99</p>
+        <button class="boton-comprar">Comprar</button>
+      </article>
+    </section>
+
   </main>
 
-  <footer class="pie-pagina">
+  <footer>
     <p class="pie-de-pagina">© 2026 THE VOID.com. Todos los derechos reservados.</p>
   </footer>
 

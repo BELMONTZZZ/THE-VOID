@@ -5,20 +5,16 @@
 }
 
 html, body {
-  width: 100%;
-  min-height: 100vh;
   background-color: #020b05;
   font-family: 'Share Tech Mono', monospace;
   color: #a3ff70;
   overflow-x: hidden;
   overflow-y: auto;
-  display: flex;  
-  flex-direction: column;
 }
 
-.pantalla-principal {
+main {
   width: 100%;
-  flex: 1;
+  height: 80%;
   display: flex;
   background-color: #020b05;
 }
@@ -31,7 +27,6 @@ html, body {
 .encabezado {
   display: flex;
   justify-content: space-between;
-  align-items: center;
   border-bottom: 2px solid #00ff66;
   padding-bottom: 10px;
 }

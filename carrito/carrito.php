@@ -1,12 +1,15 @@
 <?php
+// iniciamos secion y traemos la conexion a mysql
 session_start();
 require_once "../conexion.php";
 
+// si no a iniciado secion lo mandamos al login
 if (!isset($_SESSION["usuario_id"])) {
     header("Location: ../user/login.php");
     exit();
 }
 
+// si el carrito esta vacio lo regresamos
 if (empty($_SESSION["carrito"])) {
     header("Location: carrito.php");
     exit();
@@ -15,6 +18,7 @@ if (empty($_SESSION["carrito"])) {
 $items_carrito = [];
 $subtotal_productos = 0.0;
 
+// sacamos los datos y precios de cada uno del producto del carrito
 $stmt_info = mysqli_prepare($conexion, "SELECT id, nombre, precio FROM productos WHERE id = ?");
 foreach ($_SESSION["carrito"] as $id_p => $cant) {
     mysqli_stmt_bind_param($stmt_info, "i", $id_p);
@@ -34,6 +38,7 @@ if (empty($items_carrito)) {
     exit();
 }
 
+// calculamos el costo del envio y el total final y pusimos un numero random para que no sea siempre el mismo en el costo de envio
 if (!isset($_SESSION["costo_envio"])) {
     $_SESSION["costo_envio"] = random_int(15, 65) * 10;
 }
@@ -42,6 +47,7 @@ $total_general = $subtotal_productos + $costo_envio;
 
 $mensaje_error = "";
 
+// cuando le pican a generar orden guardamos la direccion y el pedido en la base de datos y vaciamos el carrito
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confirmar_orden") {
     $destinatario = trim($_POST["destinatario"] ?? "");
     $calle = trim($_POST["calle"] ?? "");
@@ -50,25 +56,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
     $cp = trim($_POST["cp"] ?? "");
     $referencias = trim($_POST["referencias"] ?? "");
 
+    // validamos que no dejen vacios los campos obligatorios 
     if (empty($destinatario) || empty($calle) || empty($colonia) || empty($ciudad) || empty($cp)) {
         $mensaje_error = "Completa todos los campos obligatorios de dirección de entrega.";
     } else {
         $usuario_id = (int)$_SESSION["usuario_id"];
 
+        // juntamos toda la direccion en un solo texto
         $direccion_completa = $calle . ", Col. " . $colonia . ", " . $ciudad . ", C.P. " . $cp;
         if (!empty($referencias)) {
             $direccion_completa .= " (Ref: " . $referencias . ")";
         }
 
-        // 1. Crear UN SOLO pedido maestro en la tabla `pedidos`
+        // guardamos el pedido general en la tabla de pedidos
         $stmt_pedido = mysqli_prepare($conexion, "INSERT INTO pedidos (usuario_id, destinatario, direccion, envio, total, estado) VALUES (?, ?, ?, ?, ?, 'En espera')");
         mysqli_stmt_bind_param($stmt_pedido, "issdd", $usuario_id, $destinatario, $direccion_completa, $costo_envio, $total_general);
 
         if (mysqli_stmt_execute($stmt_pedido)) {
+            // agarramos el id unico que se genero para esta compra
             $pedido_id = mysqli_insert_id($conexion);
             mysqli_stmt_close($stmt_pedido);
 
-            // 2. Insertar cada producto del carrito vinculado al mismo `pedido_id`
+            // metemos cada producto en ventas que esta conectada al mismo pedido_id
             $stmt_venta = mysqli_prepare($conexion, "INSERT INTO ventas (pedido_id, usuario_id, producto_id, cantidad, total) VALUES (?, ?, ?, ?, ?)");
             foreach ($items_carrito as $item) {
                 $id_p = (int)$item["id"];
@@ -79,6 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
             }
             mysqli_stmt_close($stmt_venta);
 
+            // guardamos los datos en sesion para enseñarlos en el ticket final de la compra
             $_SESSION["orden_compra"] = [
                 "pedido_id"    => $pedido_id,
                 "fecha"        => date("d/m/Y H:i"),
@@ -90,6 +100,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
                 "total"        => $total_general
             ];
 
+            // vaciamos el carrito porque ya se compro todote
             $_SESSION["carrito"] = [];
             unset($_SESSION["costo_envio"]);
 
@@ -110,6 +121,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
   <title>THE VOID - Dirección de Envío</title>
   <link rel="stylesheet" href="carrito.css">
   <style>
+    /* acomodo de dos columnas para el formulario y el resumen  de la comprA*/
     .caja-envio {
       display: grid;
       grid-template-columns: 1.3fr 1fr;
@@ -133,6 +145,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
       border-bottom: 1px dashed #00ff66;
       padding-bottom: 6px;
     }
+    /* estilos de los cuadros de texto de la direccion */
     .campo-envio {
       margin-bottom: 12px;
     }
@@ -183,6 +196,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
   <main class="pantalla-principal">
     <section class="contenido-tienda">
       
+      <!-- cabecera con el titulo y el usuario ya logeado -->
       <header class="encabezado">
         <a href="../inicio/pagina-principal.php" style="text-decoration:none;">
           <h1>THE VOID.com</h1>
@@ -197,6 +211,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
         <span class="alerta-stock">ENVÍO BLINDADO SIN RASTRO</span>
       </header>
 
+      <!-- mensaje por si falta algun dato -->
       <?php if (!empty($mensaje_error)): ?>
         <p style="color:#ff0055; border:1px solid #ff0055; padding:10px; margin-top:16px; text-align:center; font-weight:bold;">
           <?php echo htmlspecialchars($mensaje_error); ?>
@@ -204,6 +219,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
       <?php endif; ?>
 
       <div class="caja-envio">
+        <!-- formulario para escribir la direccion -->
         <section class="panel-formulario">
           <h3>DATOS DEL DESTINATARIO</h3>
           <form method="POST" action="envio.php">
@@ -248,6 +264,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "confi
           </form>
         </section>
 
+        <!-- cuadro lateral con el resumen de productos y totales -->
         <aside class="panel-resumen-orden">
           <h3>RESUMEN DE ANOMALÍAS</h3>
           <ul class="lista-mini">

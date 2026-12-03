@@ -1,7 +1,9 @@
 <?php
+// iniciamos secion y jalamos la conexion a la base de datos
 session_start();
 require_once "../conexion.php";
 
+// si no es admin lo sacamos al login
 if (!isset($_SESSION["usuario_id"]) || (int)$_SESSION["rol_id"] !== 1) {
     header("Location: ../user/login.php");
     exit();
@@ -11,7 +13,7 @@ $mensaje = "";
 $tipo_mensaje = "ok";
 $estados_validos = ["En espera", "Procesado", "Entregado"];
 
-// Actualizar el estado del pedido completo
+// cambiar el estado del pedido cuando le pican a los botones
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "cambiar_estado") {
     $pedido_id = (int)($_POST["pedido_id"] ?? 0);
     $nuevo_estado = trim($_POST["nuevo_estado"] ?? "");
@@ -29,7 +31,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "cambi
     }
 }
 
-// Consultar todos los pedidos agrupados por ID de orden
+// traemos todos los pedidos juntando la tabla pedidos con usuarios
 $sql_pedidos = "SELECT ped.id AS pedido_id, ped.destinatario, ped.direccion, ped.envio, ped.total, ped.estado, ped.fecha,
                        u.nombre AS cliente_nombre, u.email AS cliente_email
                 FROM pedidos ped
@@ -37,13 +39,13 @@ $sql_pedidos = "SELECT ped.id AS pedido_id, ped.destinatario, ped.direccion, ped
                 ORDER BY ped.id DESC";
 $resultado_pedidos = mysqli_query($conexion, $sql_pedidos);
 
-// Preparar consulta para traer los productos de cada pedido
+// consulta lista para sacar los productos de cada pedido por su id
 $stmt_items = mysqli_prepare($conexion, "SELECT v.cantidad, v.total AS subtotal_item, p.nombre, p.imagen
                                          FROM ventas v
                                          INNER JOIN productos p ON v.producto_id = p.id
                                          WHERE v.pedido_id = ?");
 
-// Resumen general
+// sacamos el total de ordenes y cuanto dinero se a juntado
 $res_totales = mysqli_query($conexion, "SELECT COUNT(*) AS num_pedidos, COALESCE(SUM(total), 0) AS ingresos_totales FROM pedidos");
 $stats_ventas = mysqli_fetch_assoc($res_totales);
 ?>
@@ -55,6 +57,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
     <title>Gestión de Pedidos - THE VOID</title>
     <link rel="stylesheet" href="../style.css">
     <style>
+        /* estilos de la barra de arriba y acomodo del logo de the void */
         header {
             align-items: center !important;
             padding: 12px 30px !important;
@@ -113,6 +116,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
         header .etiqueta-discrecion {
             margin-top: 0 !important;
         }
+        /* diseño de la tabla donde salen los pedidos */
         .tarjeta-db {
             margin: 25px auto;
             width: 95%;
@@ -135,6 +139,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
             background-color: #0b3018;
             color: #fff34d;
         }
+        /* cada producto adentro de la celda del pedido */
         .item-pedido-fila {
             display: flex;
             align-items: center;
@@ -169,6 +174,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
             font-size: 14px;
             color: #a3ff70;
         }
+        /* colores de los botones de estado (espera, procesado, entregado) */
         .grupo-botones-estado {
             display: flex;
             flex-direction: column;
@@ -214,6 +220,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
     </style>
 </head>
 <body>
+    <!-- encabezado con logo y iconos -->
     <header>
         <article class="title">
             <a href="../inicio/pagina-principal.php">
@@ -244,6 +251,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
     <main>
         <p class="welcome">Gestión de Pedidos y Despachos | Admin: <strong><?php echo htmlspecialchars($_SESSION["nombre"]); ?></strong></p>
 
+        <!-- aviso cuando se cambia el estado de un pedido se encuentra en la parte de arriiba -->
         <?php if (!empty($mensaje)): ?>
             <p class="welcome" style="color: <?php echo $tipo_mensaje === 'ok' ? '#00ff66' : '#ff0055'; ?>; border-color: <?php echo $tipo_mensaje === 'ok' ? '#00ff66' : '#ff0055'; ?>;">
                 <?php echo htmlspecialchars($mensaje); ?>
@@ -253,6 +261,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
         <section class="contenido-admin">
             <h2>Pedidos Realizados</h2>
 
+            <!-- link para regresar al panel principal del admin -->
             <div style="text-align:center;">
                 <a href="admin.php" class="btn-volver-admin">&larr; Volver a Consola de Administración</a>
             </div>
@@ -260,11 +269,13 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
             <article class="tarjeta-db">
                 <h2>Historial de Órdenes Agrupadas</h2>
 
+                <!-- barra con el conteo de pedidos y dinero total que se tiene-->
                 <div class="resumen-ventas-bar">
                     <span>Total de pedidos: <strong style="color:#fff34d;"><?php echo (int)$stats_ventas["num_pedidos"]; ?></strong></span>
                     <span>Ingresos totales: <strong style="color:#b7ff3c; font-size:16px;">$<?php echo number_format((float)$stats_ventas["ingresos_totales"], 2); ?> MXN</strong></span>
                 </div>
 
+                <!-- tabla de todos los pedidos -->
                 <section class="datos-db" style="overflow-x:auto;">
                     <table class="tabla-db">
                         <thead>
@@ -284,6 +295,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
                                         $pid = (int)$ped["pedido_id"];
                                         $estado = $ped["estado"] ?: "En espera";
 
+                                        // ejecutamos una consulta para sacar los articulos de este pedido
                                         mysqli_stmt_bind_param($stmt_items, "i", $pid);
                                         mysqli_stmt_execute($stmt_items);
                                         $res_items = mysqli_stmt_get_result($stmt_items);
@@ -298,6 +310,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
                                             <span style="font-size:12px; color:#79ab84;"><?php echo htmlspecialchars($ped["cliente_email"]); ?></span>
                                         </td>
                                         <td>
+                                            <!-- hacemos lista de cada producto que venia en el pedido -->
                                             <?php while ($it = mysqli_fetch_assoc($res_items)): ?>
                                                 <div class="item-pedido-fila">
                                                     <img src="../<?php echo htmlspecialchars($it["imagen"]); ?>" alt="Producto">
@@ -318,6 +331,7 @@ $stats_ventas = mysqli_fetch_assoc($res_totales);
                                             <span style="font-size:11px; color:#fff34d; font-weight:normal;">(Envío: $<?php echo number_format((float)$ped["envio"], 2); ?>)</span>
                                         </td>
                                         <td>
+                                            <!-- formulario con los tres botones para cambiar el estatus de entregado y asi -->
                                             <form method="POST" action="pedidos.php" class="grupo-botones-estado">
                                                 <input type="hidden" name="accion" value="cambiar_estado">
                                                 <input type="hidden" name="pedido_id" value="<?php echo $pid; ?>">

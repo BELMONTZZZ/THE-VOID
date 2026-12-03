@@ -1,7 +1,9 @@
 <?php
+// iniciamos secion y conectamos a la base de datos ou yeah
 session_start();
 require_once "../conexion.php";
 
+// checamos que solo entren administradores (rol 1)
 if (!isset($_SESSION["usuario_id"]) || (int)$_SESSION["rol_id"] !== 1) {
     header("Location: ../user/login.php");
     exit();
@@ -17,13 +19,14 @@ $categorias_validas = [
     "Seres y Objetos Multidimensionales"
 ];
 
-// 1. Registrar un nuevo administrador (rol_id = 1)
+// esto rive para registrar un nuevo admin (que tiene rol_id = 1 en la Db)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "crear_admin") {
     $nombre_admin = trim($_POST["nombre_admin"] ?? "");
     $email_admin = trim($_POST["email_admin"] ?? "");
     $pass_admin = $_POST["pass_admin"] ?? "";
     $pass_admin2 = $_POST["pass_admin2"] ?? "";
 
+    // checar que no falten datos y que coincidan las contraseñas
     if (empty($nombre_admin) || empty($email_admin) || empty($pass_admin) || empty($pass_admin2)) {
         $mensaje = "Completa todos los campos para registrar al administrador.";
         $tipo_mensaje = "error";
@@ -37,6 +40,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "crear
         $mensaje = "La contraseña del administrador debe tener al menos 6 caracteres.";
         $tipo_mensaje = "error";
     } else {
+        // revisar si el correo ya existe antes de guardar
         $stmt_check = mysqli_prepare($conexion, "SELECT id FROM usuarios WHERE email = ?");
         mysqli_stmt_bind_param($stmt_check, "s", $email_admin);
         mysqli_stmt_execute($stmt_check);
@@ -46,6 +50,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "crear
             $mensaje = "Ese correo electrónico ya está registrado en la base de datos.";
             $tipo_mensaje = "error";
         } else {
+            // encriptamos la contraseña para mas seguridad
             $hash_admin = password_hash($pass_admin, PASSWORD_DEFAULT);
             $rol_admin = 1;
 
@@ -64,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "crear
     }
 }
 
-// 2. Eliminar producto
+// borrar producto de la base de datos por su id
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "eliminar") {
     $id_eliminar = (int)($_POST["id"] ?? 0);
     if ($id_eliminar > 0) {
@@ -80,7 +85,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "elimi
     }
 }
 
-// 3. Crear o actualizar producto
+// crear o editar un producto ya existente
 if ($_SERVER["REQUEST_METHOD"] === "POST" && in_array(($_POST["accion"] ?? ""), ["crear", "actualizar"])) {
     $accion = $_POST["accion"];
     $nombre = trim($_POST["nombre"] ?? "");
@@ -96,6 +101,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && in_array(($_POST["accion"] ?? ""), 
     } else {
         $ruta_imagen_bd = $imagen_actual;
 
+        // subir la imagen al servidor si se selecciono archivo
         if (isset($_FILES["imagen"]) && $_FILES["imagen"]["error"] === UPLOAD_ERR_OK) {
             $ext_permitidas = ["jpg", "jpeg", "png", "webp", "gif"];
             $extension = strtolower(pathinfo($_FILES["imagen"]["name"], PATHINFO_EXTENSION));
@@ -108,6 +114,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && in_array(($_POST["accion"] ?? ""), 
                 if (!is_dir($carpeta_destino)) {
                     mkdir($carpeta_destino, 0755, true);
                 }
+                // nombre unico para que no se encimen las fotos
                 $nombre_archivo = uniqid("void_") . "." . $extension;
                 if (move_uploaded_file($_FILES["imagen"]["tmp_name"], $carpeta_destino . $nombre_archivo)) {
                     $ruta_imagen_bd = "assets/images/productos/" . $nombre_archivo;
@@ -121,6 +128,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && in_array(($_POST["accion"] ?? ""), 
             $tipo_mensaje = "error";
         }
 
+        // guardar datos en mysql si todo salio bien
         if ($tipo_mensaje === "ok") {
             if ($accion === "crear") {
                 $stmt = mysqli_prepare($conexion, "INSERT INTO productos (nombre, descripcion, precio, categoria, imagen) VALUES (?, ?, ?, ?, ?)");
@@ -147,6 +155,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && in_array(($_POST["accion"] ?? ""), 
     }
 }
 
+// cargar datos del producto cuando le dan clic a editar
 $producto_editar = null;
 if (isset($_GET["editar"])) {
     $id_get = (int)$_GET["editar"];
@@ -158,10 +167,10 @@ if (isset($_GET["editar"])) {
     mysqli_stmt_close($stmt_ed);
 }
 
+// consultas para llenar las tablas y el contador de pedidos
 $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY id DESC");
 $resultado_admins = mysqli_query($conexion, "SELECT id, nombre, email FROM usuarios WHERE rol_id = 1 ORDER BY id ASC");
 
-// Contar pedidos totales para mostrar en el botón
 $res_count = mysqli_query($conexion, "SELECT COUNT(*) AS total FROM pedidos");
 $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
 ?>
@@ -173,6 +182,7 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
     <title>Consola de Administración</title>
     <link rel="stylesheet" href="../style.css">
     <style>
+        /* estilos de la cabecera y tarjetas del admin */
         header {
             align-items: center !important;
             padding: 12px 30px !important;
@@ -246,6 +256,7 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
             padding: 6px;
             font-family: inherit;
         }
+        /* diseño de la tabla de productos */
         .tabla-db {
             width: 100%;
             border-collapse: collapse;
@@ -304,6 +315,7 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
     </style>
 </head>
 <body>
+    <!-- barra superior con logo e iconos -->
     <header>
         <article class="title">
             <a href="../inicio/pagina-principal.php">
@@ -333,6 +345,7 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
     <main>
         <p class="welcome">Bienvenido a la tienda digital de anomalías, criptozoología, reliquias prohibidas y mas. | Admin: <strong><?php echo htmlspecialchars($_SESSION["nombre"]); ?></strong></p>
 
+        <!-- alerta de exito o error -->
         <?php if (!empty($mensaje)): ?>
             <p class="welcome" style="color: <?php echo $tipo_mensaje === 'ok' ? '#00ff66' : '#ff0055'; ?>; border-color: <?php echo $tipo_mensaje === 'ok' ? '#00ff66' : '#ff0055'; ?>;">
                 <?php echo htmlspecialchars($mensaje); ?>
@@ -342,14 +355,14 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
         <section class="contenido-admin">
             <h2>Consola de Administración</h2>
 
-            <!-- Botón para ir al apartado de Pedidos -->
+            <!-- boton para ver los pedidos -->
             <div class="barra-nav-admin">
                 <a href="pedidos.php" class="btn-ir-pedidos">
                     VER PEDIDOS REALIZADOS (<?php echo $total_pedidos; ?>) &rarr;
                 </a>
             </div>
 
-            <!-- 1. Registro / Edición de Productos -->
+            <!-- formulario para agregar o editar productos -->
             <article class="tarjeta-reg">
                 <h2><?php echo $producto_editar ? "Editar producto #" . $producto_editar["id"] : "Registro de productos"; ?></h2>
                 <form class="datos-reg" method="POST" action="admin.php" enctype="multipart/form-data">
@@ -392,7 +405,7 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
                 </form>
             </article>
 
-            <!-- 2. Registrar Nuevo Administrador -->
+            <!-- formulario para poder registrar a  otro administradorson -->
             <article class="tarjeta-reg">
                 <h2>Registrar Nuevo Administrador</h2>
                 <form class="datos-reg" method="POST" action="admin.php">
@@ -415,6 +428,7 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
                     </button>
                 </form>
 
+                <!-- lista de los adminstradorsones registrados -->
                 <?php if ($resultado_admins && mysqli_num_rows($resultado_admins) > 0): ?>
                     <div style="margin-top: 20px; border-top: 1px dashed #00ff66; padding-top: 12px;">
                         <h3 style="color: #fff34d; margin-bottom: 8px;">Administradores activos:</h3>
@@ -429,7 +443,7 @@ $total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
                 <?php endif; ?>
             </article>
 
-            <!-- 3. Base de Datos de Productos -->
+            <!-- tabla con todos los productos guardados -->
             <article class="tarjeta-db">
                 <h2>Base de Datos (Productos)</h2>
                 <section class="datos-db" style="overflow-x:auto;">

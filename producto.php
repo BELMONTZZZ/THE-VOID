@@ -1,11 +1,14 @@
 <?php
+// iniciamos secion y jalamos la conexion a la base de datos
 session_start();
 require_once "conexion.php";
 
+// si no existe el carrito en secion lo creamos vacio
 if (!isset($_SESSION["carrito"])) {
     $_SESSION["carrito"] = [];
 }
 
+// agarramos el id del producto de la url, si no sirve lo mandamos al inicio
 $id = (int)($_GET["id"] ?? $_POST["producto_id"] ?? 0);
 if ($id <= 0) {
     header("Location: inicio/pagina-principal.php");
@@ -14,10 +17,12 @@ if ($id <= 0) {
 
 $mensaje_agregado = "";
 
+// revisamos si le picaron a agregar al carrito o comprar ya
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $accion = $_POST["accion"] ?? "";
 
     if ($accion === "agregar_y_quedarse") {
+        // metemos el producto al carrito y nos quedamos aqui mismo
         if (isset($_SESSION["carrito"][$id])) {
             $_SESSION["carrito"][$id]++;
         } else {
@@ -25,6 +30,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
         $mensaje_agregado = "¡Anomalía añadida a tu carrito!";
     } elseif ($accion === "comprar_ya") {
+        // metemos el producto y lo mandamos directo al carrito para pagar
         if (isset($_SESSION["carrito"][$id])) {
             $_SESSION["carrito"][$id]++;
         } else {
@@ -35,6 +41,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
+// buscamos los datos completos de este producto en mysql
 $stmt = mysqli_prepare($conexion, "SELECT * FROM productos WHERE id = ?");
 mysqli_stmt_bind_param($stmt, "i", $id);
 mysqli_stmt_execute($stmt);
@@ -42,6 +49,7 @@ $resultado = mysqli_stmt_get_result($stmt);
 $producto = mysqli_fetch_assoc($resultado);
 mysqli_stmt_close($stmt);
 
+// si el producto no existe en la bd lo regresamos al inicio
 if (!$producto) {
     header("Location: inicio/pagina-principal.php");
     exit();
@@ -55,6 +63,7 @@ if (!$producto) {
   <title><?php echo htmlspecialchars($producto['nombre']); ?> - THE VOID</title>
   <link rel="stylesheet" href="objetos malitos/productos-malditos.css">
   <style>
+    /* acomodo para que el footer siempre quede hasta abajo */
     html, body {
       min-height: 100vh;
       display: flex;
@@ -63,6 +72,7 @@ if (!$producto) {
     .pantalla-principal {
       flex: 1;
     }
+    /* cartel verde que sale cuando metes la anomalia al carrito */
     .alerta-carrito-producto {
       background-color: #021a09;
       border: 1.5px solid #00ff66;
@@ -79,6 +89,7 @@ if (!$producto) {
 </head>
 <body>
 
+  <!-- cabecera con titulo de la tienda y el nombre del usuario -->
   <header class="encabezado">
     <a href="inicio/pagina-principal.php" style="text-decoration:none;">
       <h1>THE VOID.com</h1>
@@ -88,6 +99,7 @@ if (!$producto) {
     </aside>
   </header>
 
+  <!-- aviso flotante con link directo al carrito -->
   <?php if (!empty($mensaje_agregado)): ?>
     <div class="alerta-carrito-producto">
       <?php echo htmlspecialchars($mensaje_agregado); ?>
@@ -96,6 +108,7 @@ if (!$producto) {
   <?php endif; ?>
 
   <main class="pantalla-principal">
+    <!-- ficha tecnica con foto, descripcion y botones de compra -->
     <article class="tarjeta-producto">
       
       <figure class="caja-imagen">
@@ -112,6 +125,7 @@ if (!$producto) {
         <a href="inicio/pagina-principal.php" style="color:#00ff66; text-decoration:none; margin-top:auto;">&larr; Volver al catálogo</a>
       </section>
 
+      <!-- columna derecha con precio y formularios para comprar -->
       <aside class="botones-comprar">
         <p class="precio">$<?php echo number_format((float)$producto['precio'], 2); ?></p>
 

@@ -1,6 +1,8 @@
 <?php
+// iniciamos secion para leer los datos de la compra recien echa
 session_start();
 
+// agarramos la info del ticket y la borramos de sesion para que no se duplique al recargar
 $orden = $_SESSION["orden_compra"] ?? null;
 unset($_SESSION["orden_compra"]);
 ?>
@@ -12,6 +14,7 @@ unset($_SESSION["orden_compra"]);
   <title>THE VOID - Orden de Compra</title>
   <link rel="stylesheet" href="agradecimiento.css">
   <style>
+    /* recuadro punteado donde resalta el id unico de la compra */
     .banner-id-compra {
       border: 1.5px dashed #00ff66;
       background-color: #02160a;
@@ -26,6 +29,7 @@ unset($_SESSION["orden_compra"]);
       text-align: center;
       box-shadow: 0 0 12px rgba(0, 255, 102, 0.25);
     }
+    /* caja principal del comprobante o orden de compra */
     .ticket-orden {
       background-color: #021208;
       border: 2px solid #00ff66;
@@ -60,6 +64,7 @@ unset($_SESSION["orden_compra"]);
       font-weight: bold;
       font-size: 14px;
     }
+    /* cuadro con la direccion y datos de entrega */
     .ticket-datos-envio {
       background-color: #041d0e;
       border-left: 3px solid #00ff66;
@@ -69,6 +74,7 @@ unset($_SESSION["orden_compra"]);
       line-height: 1.5;
       color: #d6ffe0;
     }
+    /* tabla con el desglose de productos comprados */
     .tabla-ticket {
       width: 100%;
       border-collapse: collapse;
@@ -102,6 +108,7 @@ unset($_SESSION["orden_compra"]);
 
   <main class="pantalla-principal">
     <section class="contenido-tienda">
+      <!-- encabezado con logo y nombre del cliente -->
       <header class="encabezado">
         <a href="../inicio/pagina-principal.php" style="text-decoration:none;">
           <h1>THE VOID.com</h1>
@@ -110,6 +117,8 @@ unset($_SESSION["orden_compra"]);
           <?php echo isset($_SESSION["nombre"]) ? htmlspecialchars($_SESSION["nombre"]) : "se recomienda discrecion"; ?>
         </aside>
       </header>
+
+      <!-- botones para ir a las categorias -->
       <nav class="barra-categorias">
         <a href="../categoria.php?cat=<?php echo urlencode('Reliquias Históricas'); ?>" class="boton-categoria" style="text-decoration:none; text-align:center;">RELIQUIAS<br>HISTÓRICAS</a>
         <a href="../categoria.php?cat=<?php echo urlencode('Objetos Malditos'); ?>" class="boton-categoria" style="text-decoration:none; text-align:center;">OBJETOS<br>MALDITOS</a>
@@ -120,6 +129,7 @@ unset($_SESSION["orden_compra"]);
       <section>
         <h2>Gracias por tu compra<?php echo isset($_SESSION["nombre"]) ? ", " . htmlspecialchars($_SESSION["nombre"]) : ""; ?></h2>
 
+        <!-- si existe la orden en sesion dibujamos el id y todo el ticket -->
         <?php if ($orden): ?>
           <div class="banner-id-compra">
             ID DE COMPRA REGISTRADO: #<?php echo (int)$orden["pedido_id"]; ?>
@@ -133,12 +143,14 @@ unset($_SESSION["orden_compra"]);
               </span>
             </div>
 
+            <!-- datos de a donde va el paquete -->
             <div class="ticket-datos-envio">
               <p style="margin:0;"><strong>Fecha de emisión:</strong> <?php echo htmlspecialchars($orden["fecha"]); ?></p>
               <p style="margin:0;"><strong>Destinatario:</strong> <?php echo htmlspecialchars($orden["destinatario"]); ?></p>
               <p style="margin:0;"><strong>Dirección de entrega:</strong> <?php echo htmlspecialchars($orden["direccion"]); ?></p>
             </div>
 
+            <!-- lista de articulos que venian en esa orden -->
             <table class="tabla-ticket">
               <thead>
                 <tr>
@@ -160,6 +172,7 @@ unset($_SESSION["orden_compra"]);
               </tbody>
             </table>
 
+            <!-- sumatoria final con envio -->
             <div class="ticket-totales">
               <div>Subtotal: <strong>$<?php echo number_format((float)$orden["subtotal"], 2); ?></strong></div>
               <div>Envío blindado: <strong>$<?php echo number_format((float)$orden["envio"], 2); ?></strong></div>

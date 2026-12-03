@@ -1,31 +1,38 @@
 <?php
+// iniciamos secion y jalamos la conexion a la base de datos
 session_start();
 require_once "../conexion.php";
 
 $mensaje = "";
+// mensaje por si se acaba de registrar en la otra pagina
 if (isset($_GET["registro"]) && $_GET["registro"] === "exitoso") {
     $mensaje = "Cuenta creada correctamente. Ya puedes iniciar sesión.";
 }
 
+// procesamos el formulario cuando le dan a iniciar secion
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
 
+    // checamos que no manden campos vacios
     if (empty($email) || empty($password)) {
         $mensaje = "Ingresa tu correo y contraseña.";
     } else {
+        // buscamos al usuario en mysql la DB por su correo
         $stmt = mysqli_prepare($conexion, "SELECT id, nombre, password, rol_id FROM usuarios WHERE email = ?");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
         $resultado = mysqli_stmt_get_result($stmt);
 
         if ($usuario = mysqli_fetch_assoc($resultado)) {
+            // checamos que la contraseña coincida con el hash guardado
             if (password_verify($password, $usuario["password"])) {
                 session_regenerate_id(true);
                 $_SESSION["usuario_id"] = (int)$usuario["id"];
                 $_SESSION["nombre"] = $usuario["nombre"];
                 $_SESSION["rol_id"] = (int)$usuario["rol_id"];
 
+                // si es rol 1 lo mandamos al panel de admin si no al inicio
                 if ($_SESSION["rol_id"] === 1) {
                     header("Location: ../admin/admin.php");
                 } else {
@@ -50,6 +57,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <title>Inicio de Sesion - THE VOID</title>
     <link rel="stylesheet" href="../style.css">
     <style>
+        /* acomodo de la cabecera e iconos */
         header {
             align-items: center !important;
             padding: 12px 30px !important;
@@ -88,6 +96,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </style>
 </head>
 <body>
+    <!-- barra de arriba con logo y botones -->
     <header>
         <article class="title">
             <a href="../inicio/pagina-principal.php">
@@ -119,8 +128,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <p class="welcome">Bienvenido a la tienda digital de anomalías, criptozoología, reliquias prohibidas y mas.</p>
         <section class="contenido-user">
             <h2>Iniciar Sesion</h2>
+            <!-- tarjeta con el formulario para entrar -->
             <article class="tarjeta-user">
                 <form class="datos-user" method="POST" action="login.php">
+                    <!-- aviso por si se equivoca en los datos -->
                     <?php if (!empty($mensaje)): ?>
                         <p style="color: #00ff66; font-weight: bold; margin-bottom: 10px;"><?php echo htmlspecialchars($mensaje); ?></p>
                     <?php endif; ?>

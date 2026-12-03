@@ -1,4 +1,5 @@
 <?php
+// abrimos secion para checar si ya hay un usuario logeado
 session_start();
 ?>
 <!DOCTYPE html>
@@ -9,6 +10,7 @@ session_start();
   <title>THE VOID</title>
   <link rel="stylesheet" href="style.css">
   <style>
+    /* acomodo de la cabecera e iconos de arriba */
     header {
       align-items: center !important;
       padding: 12px 30px !important;
@@ -47,6 +49,7 @@ session_start();
   </style>
 </head>
 <body>
+  <!-- barra de arriba con logo y accesos directos -->
   <header>
     <article class="title">
       <a href="inicio/pagina-principal.php">
@@ -58,6 +61,7 @@ session_start();
         <a class="icon-vault" href="carrito/carrito.php" title="Carrito">
           <img class="icon" src="assets/images/gui/carrito.png" alt="Carrito">
         </a>
+        <!-- si ya inicio secion mostramos el boton de salir si no el de login -->
         <?php if (isset($_SESSION["usuario_id"])): ?>
           <a class="icon-user" href="user/logout.php" title="Cerrar sesión">
             <img class="icon" src="assets/images/gui/user-no-eyes.png" alt="Salir">
@@ -67,6 +71,7 @@ session_start();
             <img class="icon" src="assets/images/gui/user-no-eyes.png" alt="Login">
           </a>
         <?php endif; ?>
+        <!-- el icono de configuracion solo sale si es admin (rol 1) -->
         <?php if (isset($_SESSION["rol_id"]) && (int)$_SESSION["rol_id"] === 1): ?>
           <a class="icon-config" href="admin/admin.php" title="Consola Admin">
             <img class="icon" src="assets/images/gui/config.png" alt="Admin">
@@ -81,6 +86,7 @@ session_start();
     </section>
   </header>
 
+  <!-- pantalla de bienvenida con boton para entrar al catalogo -->
   <main>
     <section class="contenido-tienda">
       <nav class="descripcion">

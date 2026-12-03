@@ -1,23 +1,29 @@
 <?php
+// iniciamos secion y jalamos la conexion a la base de datos
 session_start();
 require_once "../conexion.php";
 
+// si no existe el carrito en secion lo creamos vacio
 if (!isset($_SESSION["carrito"])) {
     $_SESSION["carrito"] = [];
 }
 
 $mensaje_agregado = "";
 
+// metemos el producto al carrito cuando le pican al boton
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "agregar_local") {
     $id_agregar = (int)($_POST["producto_id"] ?? 0);
     if ($id_agregar > 0) {
         if (isset($_SESSION["carrito"][$id_agregar])) {
             $_SESSION["carrito"][$id_agregar]++;
         } else {
-            $_SESSION["carrito"][$id_agregar] = 1; }$mensaje_agregado = "¡Anomalía añadida a tu carrito!";
+            $_SESSION["carrito"][$id_agregar] = 1;
+        }
+        $mensaje_agregado = "¡Anomalía añadida a tu carrito!";
     }
 }
 
+// consulta para sacar los 20 productos mas vendidos juntando productos y ventas y se vean en orden
 $sql = "SELECT p.id, p.nombre, p.descripcion, p.precio, p.categoria, p.imagen, SUM(v.cantidad) AS total_vendidos
         FROM productos p
         INNER JOIN ventas v ON p.id = v.producto_id
@@ -35,6 +41,7 @@ $resultado = mysqli_query($conexion,$sql);
   <title>THE VOID</title>
   <link rel="stylesheet" href="../style.css">
   <style>
+    /* acomodo de la head e iconos de arriba */
     header {
       align-items: center !important;
       padding: 12px 30px !important;
@@ -94,6 +101,7 @@ $resultado = mysqli_query($conexion,$sql);
       margin-top: 0 !important;
     }
 
+    /* estilos de las tarjetas donde salen los productos */
     .tarjeta-producto {
       display: flex !important;
       gap: 16px !important;
@@ -139,6 +147,7 @@ $resultado = mysqli_query($conexion,$sql);
       color: #79ab84;
       line-height: 17px;
     }
+    /* aviso verde que sale cuando agregas algo al carrito */
     .alerta-carrito-flotante {
       background-color: #021a09;
       border: 1.5px solid #00ff66;
@@ -155,6 +164,7 @@ $resultado = mysqli_query($conexion,$sql);
 </head>
 <body>
 
+  <!-- encabezado con logo y accesos rapidos -->
   <header>
     <article class="title">
       <a href="pagina-principal.php">
@@ -166,6 +176,7 @@ $resultado = mysqli_query($conexion,$sql);
         <a class="icon-vault" href="../carrito/carrito.php" title="Carrito">
           <img class="icon" src="../assets/images/gui/carrito.png" alt="Carrito">
         </a>
+        <!-- si ya inicio secion mostramos cerrar secion, si no el login -->
         <?php if (isset($_SESSION["usuario_id"])): ?>
           <a class="icon-user icon-user-logout" href="../user/logout.php" title="Cerrar sesión">
             <img class="icon" src="../assets/images/gui/user-no-eyes.png" alt="Cerrar sesión">
@@ -177,6 +188,7 @@ $resultado = mysqli_query($conexion,$sql);
           </a>
         <?php endif; ?>
 
+        <!-- el engrane de admin solo sale si tiene rol 1 -->
         <?php if (isset($_SESSION["rol_id"]) && (int)$_SESSION["rol_id"] === 1): ?>
           <a class="icon-config" href="../admin/admin.php" title="Consola Admin">
             <img class="icon" src="../assets/images/gui/config.png" alt="Admin">
@@ -191,6 +203,7 @@ $resultado = mysqli_query($conexion,$sql);
     </section>
   </header>
 
+  <!-- alerta con link directo al carrito cuando añades un articulo -->
   <?php if (!empty($mensaje_agregado)): ?>
     <div class="alerta-carrito-flotante">
       <?php echo htmlspecialchars($mensaje_agregado); ?>
@@ -212,6 +225,7 @@ $resultado = mysqli_query($conexion,$sql);
         </p>
       </article>
 
+      <!-- barra de botones para filtrar por categoria -->
       <nav class="barra-categorias">
         <a href="../categoria.php?cat=<?php echo urlencode('Reliquias Históricas'); ?>" class="boton-categoria">RELIQUIAS<br>HISTÓRICAS</a>
         <a href="../categoria.php?cat=<?php echo urlencode('Objetos Malditos'); ?>" class="boton-categoria">OBJETOS<br>MALDITOS</a>
@@ -225,6 +239,7 @@ $resultado = mysqli_query($conexion,$sql);
       </header>
     </section>
 
+    <!-- cuadricula donde se imprimen los productos mas vendidos -->
     <section class="rejilla-productos" style="padding: 0 30px 40px 30px;">
       <?php if (mysqli_num_rows($resultado) > 0): ?>
         <?php while ($prod = mysqli_fetch_assoc($resultado)): ?>
@@ -238,6 +253,7 @@ $resultado = mysqli_query($conexion,$sql);
                 <p class="precio">$<?php echo number_format((float)$prod['precio'], 2); ?></p>
                 <p class="descripcion"><?php echo htmlspecialchars($prod['descripcion']); ?></p>
               </div>
+              <!-- botones para ver detalle o meter al carrito -->
               <div style="display:flex; gap:8px;">
                 <a href="../producto.php?id=<?php echo $prod['id']; ?>" class="boton-comprar" style="text-decoration:none;">ANALIZAR</a>
                 <form method="POST" action="pagina-principal.php" style="width:100%;">

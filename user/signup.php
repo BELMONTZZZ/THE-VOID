@@ -1,15 +1,18 @@
 <?php
+// abrimos secion y jalamos la conexion a mysql
 session_start();
 require_once "../conexion.php";
 
 $mensaje = "";
 
+// procesamos el formulario cuando le pican a registrarse
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $nombre = trim($_POST["nombre"] ?? "");
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
     $password2 = $_POST["password2"] ?? "";
 
+    // checamos que no dejen nada vacio y que las contraseñas coincidan
     if (empty($nombre) || empty($email) || empty($password) || empty($password2)) {
         $mensaje = "Todos los campos son obligatorios.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -19,6 +22,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif (strlen($password) < 6) {
         $mensaje = "La contraseña debe tener al menos 6 caracteres.";
     } else {
+        // revisamos que el correo no exista ya en la base de datos
         $stmt_check = mysqli_prepare($conexion, "SELECT id FROM usuarios WHERE email = ?");
         mysqli_stmt_bind_param($stmt_check, "s", $email);
         mysqli_stmt_execute($stmt_check);
@@ -27,9 +31,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         if (mysqli_stmt_num_rows($stmt_check) > 0) {
             $mensaje = "Ese correo ya está registrado.";
         } else {
+            // encriptamos la contraseña y le ponemos rol 2 de cliente
             $hash = password_hash($password, PASSWORD_DEFAULT);
             $rol_cliente = 2;
 
+            // guardamos el nuevo usuario en la tabla
             $stmt_insert = mysqli_prepare($conexion, "INSERT INTO usuarios (nombre, email, password, rol_id) VALUES (?, ?, ?, ?)");
             mysqli_stmt_bind_param($stmt_insert, "sssi", $nombre, $email, $hash, $rol_cliente);
 
@@ -53,6 +59,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <title>Registro - THE VOID</title>
     <link rel="stylesheet" href="../style.css">
     <style>
+        /* acomodo de la cabecera e iconos */
         header {
             align-items: center !important;
             padding: 12px 30px !important;
@@ -91,6 +98,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </style>
 </head>
 <body>
+    <!-- barra superior con logo y accesos -->
     <header>
         <article class="title">
             <a href="../inicio/pagina-principal.php">
@@ -122,8 +130,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <p class="welcome">Bienvenido a la tienda digital de anomalías, criptozoología, reliquias prohibidas y mas.</p>
         <section class="contenido-user">
             <h2>Registrarse</h2>
+            <!-- tarjeta con el formulario para crear cuenta -->
             <article class="tarjeta-user">
                 <form class="datos-user" method="POST" action="signup.php">
+                    <!-- alerta roja si hubo algun error al llenar los datos -->
                     <?php if (!empty($mensaje)): ?>
                         <p style="color: #ff0055; font-weight: bold; margin-bottom: 10px;"><?php echo htmlspecialchars($mensaje); ?></p>
                     <?php endif; ?>

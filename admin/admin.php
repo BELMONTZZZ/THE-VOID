@@ -17,6 +17,54 @@ $categorias_validas = [
     "Seres y Objetos Multidimensionales"
 ];
 
+// 1. Registrar un nuevo administrador (rol_id = 1)
+if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "crear_admin") {
+    $nombre_admin = trim($_POST["nombre_admin"] ?? "");
+    $email_admin = trim($_POST["email_admin"] ?? "");
+    $pass_admin = $_POST["pass_admin"] ?? "";
+    $pass_admin2 = $_POST["pass_admin2"] ?? "";
+
+    if (empty($nombre_admin) || empty($email_admin) || empty($pass_admin) || empty($pass_admin2)) {
+        $mensaje = "Completa todos los campos para registrar al administrador.";
+        $tipo_mensaje = "error";
+    } elseif (!filter_var($email_admin, FILTER_VALIDATE_EMAIL)) {
+        $mensaje = "El correo electrónico del administrador no es válido.";
+        $tipo_mensaje = "error";
+    } elseif ($pass_admin !== $pass_admin2) {
+        $mensaje = "Las contraseñas del administrador no coinciden.";
+        $tipo_mensaje = "error";
+    } elseif (strlen($pass_admin) < 6) {
+        $mensaje = "La contraseña del administrador debe tener al menos 6 caracteres.";
+        $tipo_mensaje = "error";
+    } else {
+        $stmt_check = mysqli_prepare($conexion, "SELECT id FROM usuarios WHERE email = ?");
+        mysqli_stmt_bind_param($stmt_check, "s", $email_admin);
+        mysqli_stmt_execute($stmt_check);
+        mysqli_stmt_store_result($stmt_check);
+
+        if (mysqli_stmt_num_rows($stmt_check) > 0) {
+            $mensaje = "Ese correo electrónico ya está registrado en la base de datos.";
+            $tipo_mensaje = "error";
+        } else {
+            $hash_admin = password_hash($pass_admin, PASSWORD_DEFAULT);
+            $rol_admin = 1;
+
+            $stmt_ins_admin = mysqli_prepare($conexion, "INSERT INTO usuarios (nombre, email, password, rol_id) VALUES (?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt_ins_admin, "sssi", $nombre_admin, $email_admin, $hash_admin, $rol_admin);
+
+            if (mysqli_stmt_execute($stmt_ins_admin)) {
+                $mensaje = "Nuevo administrador '" . $nombre_admin . "' registrado correctamente.";
+            } else {
+                $mensaje = "Error al registrar el administrador en MySQL.";
+                $tipo_mensaje = "error";
+            }
+            mysqli_stmt_close($stmt_ins_admin);
+        }
+        mysqli_stmt_close($stmt_check);
+    }
+}
+
+// 2. Eliminar producto
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "eliminar") {
     $id_eliminar = (int)($_POST["id"] ?? 0);
     if ($id_eliminar > 0) {
@@ -25,13 +73,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["accion"] ?? "") === "elimi
         if (mysqli_stmt_execute($stmt)) {
             $mensaje = "Producto eliminado correctamente.";
         } else {
-            $mensaje = "Error al eliminar el producto.";
+            $mensaje = "Error al eliminar el producto (puede tener ventas asociadas).";
             $tipo_mensaje = "error";
         }
         mysqli_stmt_close($stmt);
     }
 }
 
+// 3. Crear o actualizar producto
 if ($_SERVER["REQUEST_METHOD"] === "POST" && in_array(($_POST["accion"] ?? ""), ["crear", "actualizar"])) {
     $accion = $_POST["accion"];
     $nombre = trim($_POST["nombre"] ?? "");
@@ -110,6 +159,11 @@ if (isset($_GET["editar"])) {
 }
 
 $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY id DESC");
+$resultado_admins = mysqli_query($conexion, "SELECT id, nombre, email FROM usuarios WHERE rol_id = 1 ORDER BY id ASC");
+
+// Contar pedidos totales para mostrar en el botón
+$res_count = mysqli_query($conexion, "SELECT COUNT(*) AS total FROM pedidos");
+$total_pedidos = (int)(mysqli_fetch_assoc($res_count)["total"] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -141,12 +195,35 @@ $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY
         }
         header .botones {
             width: auto !important;
-            gap: 10px !important;
+            gap: 12px !important;
+            align-items: flex-start !important;
         }
         header .botones a {
             flex: 0 0 48px !important;
             width: 48px !important;
             height: 48px !important;
+        }
+        header .botones a.icon-user-logout {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            height: auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            text-decoration: none !important;
+            gap: 3px !important;
+        }
+        header .botones a.icon-user-logout img {
+            width: 48px !important;
+            height: 48px !important;
+        }
+        .texto-cerrar-sesion {
+            font-size: 10px;
+            color: #ff0055;
+            font-weight: bold;
+            line-height: 1.1;
+            text-align: center;
+            white-space: nowrap;
         }
         header .discrecion {
             margin-bottom: 0 !important;
@@ -204,6 +281,26 @@ $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY
         }
         .btn-ed { background-color: #fff34d; color: #020b05; }
         .btn-del { background-color: #ff0055; color: #ffffff; }
+        .barra-nav-admin {
+            display: flex;
+            justify-content: center;
+            margin: 15px auto 5px auto;
+        }
+        .btn-ir-pedidos {
+            background-color: #0b3018;
+            color: #b7ff3c;
+            border: 2px solid #00ff66;
+            padding: 12px 26px;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: none;
+            box-shadow: 0 0 12px rgba(0, 255, 102, 0.3);
+            transition: all 0.2s ease;
+        }
+        .btn-ir-pedidos:hover {
+            background-color: #00ff66;
+            color: #020b05;
+        }
     </style>
 </head>
 <body>
@@ -218,8 +315,9 @@ $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY
                 <a class="icon-vault" href="../carrito/carrito.php" title="Carrito">
                     <img class="icon" src="../assets/images/gui/carrito.png" alt="Carrito">
                 </a>
-                <a class="icon-user" href="../user/logout.php" title="Cerrar Sesión">
+                <a class="icon-user icon-user-logout" href="../user/logout.php" title="Cerrar Sesión">
                     <img class="icon" src="../assets/images/gui/user-no-eyes.png" alt="Cerrar Sesión">
+                    <span class="texto-cerrar-sesion">Cerrar sesión</span>
                 </a>
                 <a>
                     <img class="icon-down" src="../assets/images/gui/config.png" alt="Admin">
@@ -233,7 +331,7 @@ $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY
         </section>
     </header>
     <main>
-        <p class="welcome">Bienvenido a la tienda digital de anomalías, criptozoología, reliquias prohibidas y mas. | Admin: <?php echo htmlspecialchars($_SESSION["nombre"]); ?> (<a href="../user/logout.php" style="color:#ff0055;">Cerrar sesión</a>)</p>
+        <p class="welcome">Bienvenido a la tienda digital de anomalías, criptozoología, reliquias prohibidas y mas. | Admin: <strong><?php echo htmlspecialchars($_SESSION["nombre"]); ?></strong></p>
 
         <?php if (!empty($mensaje)): ?>
             <p class="welcome" style="color: <?php echo $tipo_mensaje === 'ok' ? '#00ff66' : '#ff0055'; ?>; border-color: <?php echo $tipo_mensaje === 'ok' ? '#00ff66' : '#ff0055'; ?>;">
@@ -243,6 +341,15 @@ $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY
 
         <section class="contenido-admin">
             <h2>Consola de Administración</h2>
+
+            <!-- Botón para ir al apartado de Pedidos -->
+            <div class="barra-nav-admin">
+                <a href="pedidos.php" class="btn-ir-pedidos">
+                    VER PEDIDOS REALIZADOS (<?php echo $total_pedidos; ?>) &rarr;
+                </a>
+            </div>
+
+            <!-- 1. Registro / Edición de Productos -->
             <article class="tarjeta-reg">
                 <h2><?php echo $producto_editar ? "Editar producto #" . $producto_editar["id"] : "Registro de productos"; ?></h2>
                 <form class="datos-reg" method="POST" action="admin.php" enctype="multipart/form-data">
@@ -285,8 +392,46 @@ $resultado_productos = mysqli_query($conexion, "SELECT * FROM productos ORDER BY
                 </form>
             </article>
 
+            <!-- 2. Registrar Nuevo Administrador -->
+            <article class="tarjeta-reg">
+                <h2>Registrar Nuevo Administrador</h2>
+                <form class="datos-reg" method="POST" action="admin.php">
+                    <input type="hidden" name="accion" value="crear_admin">
+
+                    <h3>Nombre del administrador:</h3>
+                    <label><input class="mail" type="text" name="nombre_admin" required></label><br>
+
+                    <h3>Correo electrónico:</h3>
+                    <label><input class="mail" type="email" name="email_admin" required></label><br>
+
+                    <h3>Contraseña:</h3>
+                    <label><input class="pass" type="password" name="pass_admin" minlength="6" required></label><br>
+
+                    <h3>Confirmar contraseña:</h3>
+                    <label><input class="pass" type="password" name="pass_admin2" minlength="6" required></label><br>
+
+                    <button type="submit" class="boton-reg" style="background-color: #fff34d; color: #020b05;">
+                        Crear Administrador
+                    </button>
+                </form>
+
+                <?php if ($resultado_admins && mysqli_num_rows($resultado_admins) > 0): ?>
+                    <div style="margin-top: 20px; border-top: 1px dashed #00ff66; padding-top: 12px;">
+                        <h3 style="color: #fff34d; margin-bottom: 8px;">Administradores activos:</h3>
+                        <ul style="list-style: none; padding-left: 0; font-size: 14px; color: #a3ff70;">
+                            <?php while ($adm = mysqli_fetch_assoc($resultado_admins)): ?>
+                                <li style="margin-bottom: 4px;">
+                                    #<?php echo (int)$adm["id"]; ?> — <strong><?php echo htmlspecialchars($adm["nombre"]); ?></strong> (<?php echo htmlspecialchars($adm["email"]); ?>)
+                                </li>
+                            <?php endwhile; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+            </article>
+
+            <!-- 3. Base de Datos de Productos -->
             <article class="tarjeta-db">
-                <h2>Base de Datos</h2>
+                <h2>Base de Datos (Productos)</h2>
                 <section class="datos-db" style="overflow-x:auto;">
                     <table class="tabla-db">
                         <thead>
